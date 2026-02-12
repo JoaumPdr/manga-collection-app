@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // url removed, handled by prisma.config.ts
+}
+
+model Work {
+  id          String   @id @default(uuid())
+  title       String
+  author      String?
+  genre       String?
+  description String?
+  coverUrl    String?
+  sourceId    String?  // ID from external source (e.g. Anilist)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions    Version[]
+}
+
+model Version {
+  id          String   @id @default(uuid())
+  workId      String
+  work        Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  language    String   // 'pt', 'en', 'jp'
+  publisher   String?
+  type        String?  // 'Manga', 'Light Novel', 'Manhwa'
+  format      String?  // 'Tankobon', 'Omnibus', 'Box Set'
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  volumes     Volume[]
+}
+
+model Volume {
+  id          String   @id @default(uuid())
+  versionId   String
+  version     Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  number      String   // Using String to support '1', '1.5', 'Extra' or ranges
+  isbn        String?
+  coverUrl    String?
+  releaseDate DateTime?
+  price       Float?
+  currency    String?  // 'BRL', 'USD', 'JPY'
+  
+  collectionItem CollectionItem?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([versionId, number])
+}
+
+model CollectionItem {
+  id        String   @id @default(uuid())
+  volumeId  String   @unique
+  volume    Volume   @relation(fields: [volumeId], references: [id], onDelete: Cascade)
+  status    String   // 'OWNED', 'WANTED', 'READ'
+  notes     String?
+  acquiredAt DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
